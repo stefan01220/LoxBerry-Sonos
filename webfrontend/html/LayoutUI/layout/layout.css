@@ -1493,6 +1493,95 @@ body.theme-classic-mac table.tables {
 }
 
 /* =========================================================
+   Testing page on narrow windows and phones
+   ---------------------------------------------------------
+   The five columns do not fit next to each other. Show one
+   line per field: heading on the left, control on the right.
+   ========================================================= */
+
+@media (max-width: 1180px) {
+	.testing-layout,
+	.testing-layout > tbody,
+	.testing-layout > tbody > tr,
+	.testing-layout > tbody > tr > td {
+		display: block !important;
+		width: 100% !important;
+		box-sizing: border-box !important;
+	}
+
+	.testing-table > tbody {
+		display: grid !important;
+		grid-template-columns: max-content minmax(0, 1fr);
+	}
+
+	.testing-table > tbody > tr {
+		display: contents !important;
+	}
+
+	.testing-table th,
+	.testing-table td {
+		display: flex !important;
+		align-items: center;
+		width: auto !important;
+		min-width: 0 !important;
+		height: auto !important;
+		padding: 8px 12px !important;
+		border-radius: 0 !important;
+		box-sizing: border-box !important;
+	}
+
+	.testing-table th { grid-column: 1; }
+	.testing-table td { grid-column: 2; }
+	.testing-table :is(.testing-name-col, .testing-name-cell) { grid-row: 1; }
+	.testing-table :is(.testing-scenario-col, .testing-scenario-cell) { grid-row: 2; }
+	.testing-table :is(.testing-zone-col, .testing-zone-cell) { grid-row: 3; }
+	.testing-table :is(.testing-member-col, .testing-member-cell) { grid-row: 4; }
+	.testing-table th.testing-button-col { display: none !important; }
+	.testing-table td.testing-button-cell { grid-row: 5; grid-column: 1 / -1; justify-content: center; }
+
+	.testing-table :is(.testing-zone-cell, .testing-member-cell) :is(.testing_player_details, summary, .testing_player_details_content) {
+		width: 100% !important;
+		min-width: 0 !important;
+		max-width: none !important;
+	}
+
+	.testing-table :is(.testing-zone-cell, .testing-member-cell) summary { text-align: left !important; }
+
+	/* Long room names may make the list wider than its field. */
+	.testing-table :is(.testing-zone-cell, .testing-member-cell) .testing_player_details_content {
+		left: auto !important;
+		right: 0 !important;
+		width: max-content !important;
+		min-width: 100% !important;
+		max-width: 80vw !important;
+	}
+
+	/* The open list covers the field below it. */
+	#testing_form #testing_table td:has(.testing_player_details[open]) {
+		position: relative !important;
+		z-index: 100000 !important;
+	}
+
+	/* The test editor has eight columns, only its table scrolls sideways. */
+	.testing-json-toggle-content { overflow-x: auto; }
+	.testing-json-table { min-width: 960px !important; }
+	.testing-json-save-wrap { text-align: left !important; }
+}
+
+@media (max-width: 600px) {
+	.testing-layout > tbody > tr:first-child > td {
+		height: auto !important;
+		padding: 16px 0 !important;
+	}
+
+	.testing-layout > tbody > tr:first-child h2 {
+		position: static !important;
+		transform: none !important;
+		text-align: center;
+	}
+}
+
+/* =========================================================
    Classic Mac - Testing tables
    ---------------------------------------------------------
    Testing does not load table.css for Classic Mac.
