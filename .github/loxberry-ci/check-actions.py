@@ -1130,6 +1130,49 @@ def check_firmware_update(base_config):
     return all(passed)
 
 
+# probe.py: included in Liver64's check-actions.py (push.sh). Calls every command of the wiki with and without each of its
+# "Weitere Parameter" and prints what the simulated players received, to find parameters without any effect.
+def wiki_probe(base_config):
+    import contextlib, io
+    wiki = json.loads(Path(os.environ['LBPTEMPL'], 'sonos4lox', 'wiki.json').read_text(encoding='utf-8'))
+    values = {'volume': 'volume=33', 'keepvolume': 'keepvolume', 'member': 'member=bad', 'rampto': 'rampto=alarm&volume=33',
+              'load': 'load', 'playmode': 'playmode=SHUFFLE', 'timer': 'timer=30', 'wait': 'wait=1',
+              'profile': 'profile=abend'}
+    def capture(test, query, **extra):
+        changed = {**test, 'query': query, 'then': [], 'min_seconds': 0, **extra}
+        start = size(LOG)
+        with contextlib.redirect_stdout(io.StringIO()):
+            run_case(changed, base_config)
+        calls = list(house.calls)
+        limit = LIMIT.read_text() if LIMIT.exists() else ''
+        seen = [line[-170:] for line in read_from(LOG, start).splitlines() if re.search(r'<(WARNING|ERROR)>', line)]
+        return calls, limit, seen
+    for chapter in wiki['chapters']:
+        for command in chapter.get('commands', []):
+            name = command['id']
+            base = next((t for t in CASES if t['action'] == name and t['calls'] and not t['faults'] and t['zone'] == 'kueche'
+                         and not t['rejected'] and not re.search(r'volume|member|profile|rampto|playmode|load|timer', t['query'])), None)
+            for parameter in command.get('more', []):
+                if not base:
+                    print(f'PROBE {name} {parameter}: kein Ausgangsfall'); continue
+                before = capture(base, base['query'])
+                after = capture(base, '&'.join(filter(None, [base['query'], values[parameter]])))
+                mark = 'OHNE WIRKUNG' if before[:2] == after[:2] else 'wirkt'
+                print(f'PROBE {name} {parameter}: {mark} | {before[0]} | {after[0]} | {after[2]}', flush=True)
+            if chapter['id'] == 'wiedergabe':
+                t = base or next(t for t in CASES if t['action'] == name)
+                print(f'GROUP {name} zone=bad: {capture(t, t["query"], zone="bad", state=GROUP)}', flush=True)
+    some = next(t for t in CASES if t['action'] == 'setmaxvolume')
+    for query in ('volume=25', 'volume=25&member=bad', 'volume=25&member=all', 'volume=25&member=wohnzimmer,bad'):
+        print(f'LIMIT {query}: {capture(some, query)}')
+    some = next(t for t in CASES if t['action'] == 'alarmstop')
+    for query in ('', 'member=bad', 'member=all'):
+        print(f'ALARM {query}: {capture(some, query, state={"kueche": PLAYING, "bad": PLAYING, "wohnzimmer": PLAYING})}')
+    some = next(t for t in CASES if t['action'] == 'play')
+    for volume in (10, 40):
+        print(f'PLAY bei {volume}: {capture(some, "volume=20", state={"kueche": {**PAUSED, "volume": volume}})}')
+
+
 def main():
     started = time.monotonic()
     commands = {title: router_list(name) for name, title in SECTIONS.items()}
@@ -1175,7 +1218,8 @@ def main():
                 marker.write_text('on')
                 give_to_loxberry(marker)
 
-        for title, actions in list(commands.items()) + [('Allgemein', [GENERAL])]:
+        wiki_probe(base_config)
+        for title, actions in []:
             tests = [test for test in CASES if test['action'] in actions]
             failed = [test for test in tests if not run_case(test, base_config)]
             for test in failed:

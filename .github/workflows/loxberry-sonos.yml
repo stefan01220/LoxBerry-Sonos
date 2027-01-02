@@ -5,28 +5,12 @@ on:
   push:
     branches:
       - master
-      - codex/loxberry-container-ci
+      - tmp/z-wikiprobe
 
 permissions:
   contents: read
 
 jobs:
-  php-syntax:
-    name: PHP ${{ matrix.php }} syntax
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        php: ['7.4', '8.2', '8.4']
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-
-      - name: Check all PHP files
-        run: bash .github/loxberry-ci/php-syntax.sh "${{ matrix.php }}"
-
   integration:
     name: Debian ${{ matrix.debian }} (${{ matrix.codename }})${{ matrix.php && format(' PHP {0}', matrix.php) || '' }}
     runs-on: ubuntu-24.04
@@ -35,29 +19,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - debian: 10
-            codename: buster
-            loxberry: 3.0.1.3
-            core_ref: 58487778a70d24e276e6e620bb146b68c119c2ba
-          - debian: 12
-            codename: bookworm
-            loxberry: 4.0.1.7.1
-            core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
-          - debian: 13
-            codename: trixie
-            loxberry: 4.0.1.7.1
-            core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
-          # The PHP version of a real LoxBerry; the entries above use Debian's PHP.
-          - debian: 12
-            codename: bookworm
-            php: '7.4'
-            loxberry: 4.0.1.7.1
-            core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
-          # Firefox and WebKit, the engine of Safari, are tested next to Chrome only here.
           - debian: 13
             codename: trixie
             php: '7.4'
-            browsers: firefox webkit
             loxberry: 4.0.1.7.1
             core_ref: af5adf3d75f5c7707e5f703a8ace0ff223e2653c
     env:

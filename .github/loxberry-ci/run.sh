@@ -94,7 +94,7 @@ ui_test_in_copy() {
     return "$copy_result"
 }
 
-# Open the installed pages in the browsers, also after a failed check.
+exit "$actions_result"
 UI_PASSWORD=$(openssl rand -hex 16)
 export UI_PASSWORD
 cp .github/loxberry-ci/ui-test.mjs "$browser_tools/"
