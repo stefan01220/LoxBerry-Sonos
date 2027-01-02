@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - master
-      - codex/loxberry-container-ci
+      - tmp/z-wiki
 
 permissions:
   contents: read
